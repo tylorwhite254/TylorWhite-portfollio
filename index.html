@@ -57,6 +57,10 @@
 .vote{display:flex;gap:14px;margin-top:6px}.vote button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 0}.vote button.on{color:#ff8c00}
 #musicBtn{position:fixed;right:16px;bottom:16px;z-index:50;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,140,0,.6);background:rgba(0,0,0,.6);color:#ff8c00;font-size:22px;cursor:pointer;backdrop-filter:blur(6px)}
 #ytBg{position:fixed;width:1px;height:1px;left:-9999px;top:0;opacity:0;pointer-events:none}
+#dupDlg{border:1px solid var(--border);border-radius:1rem;background:var(--card);color:var(--fg);padding:24px;max-width:380px;width:calc(100% - 32px)}
+#dupDlg::backdrop{background:rgba(0,0,0,.6)}
+#dupDlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+#dupDlg .del{padding:.7rem 1.1rem;font-weight:700}
 </style>
 </head>
 <body>
@@ -87,6 +91,15 @@
   </section>
 
 </main>
+<dialog id="dupDlg" aria-labelledby="dupTitle">
+  <h2 id="dupTitle">Number already paired</h2>
+  <p class="small" style="margin-top:10px">+<span id="dupPhone"></span> already has a session. Delete the old session and we'll pair it again right away.</p>
+  <p id="dupMsg" class="msg err hidden"></p>
+  <div class="acts">
+    <button id="dupCancel" class="del" type="button" style="color:var(--muted);border-color:var(--border)">Cancel</button>
+    <button id="dupDel" class="del" type="button">Delete &amp; pair again</button>
+  </div>
+</dialog>
 <button id="cOpen" type="button" aria-label="View comments">💬 <span id="cBadge">0</span></button>
 <div id="cOverlay" class="hidden"></div>
 <section id="cSheet" class="glass" aria-label="Comments" aria-hidden="true">
@@ -156,11 +169,14 @@
     refresh();
   }
 
-  $("form").addEventListener("submit", async (e) => {
+  $("form").addEventListener("submit", (e) => {
     e.preventDefault();
     const phone = $("phone").value.replace(/\D/g, "");
     if (phone.length < 7 || phone.length > 15) return say("Enter your full number with country code, digits only.", true);
-    if (state?.sessions.some(s => s.phone === phone)) return say("This number already has a session. Delete it first.", true);
+    if (state?.sessions.some(s => s.phone === phone)) return askDelete(phone);
+    pair(phone);
+  });
+  async function pair(phone) {
     $("btn").disabled = true; $("btn").textContent = "Pairing…"; $("codeBox").classList.add("hidden");
     say("Starting a session and asking WhatsApp for a code… (can take ~30s)");
     try {
@@ -170,10 +186,32 @@
         $("codePhone").textContent = phone; $("code").textContent = d.code; $("codeBox").classList.remove("hidden");
         say("Open WhatsApp → Linked devices → Link with phone number and enter the code.");
         $("phone").value = "";
-      } else say(d.error || "Pairing failed.", true);
+      } else if (/already|exist|in use|paired/i.test(d.error || "")) { $("msg").className = "msg hidden"; askDelete(phone); } else say(d.error || "Pairing failed.", true);
     } catch { say("Can't reach the bot server. It may be waking up — try again.", true); }
     finally { $("btn").disabled = false; $("btn").textContent = "Get pairing code"; refresh(); }
-  });
+  }
+
+  function askDelete(phone) {
+    $("dupPhone").textContent = phone; $("dupMsg").className = "msg err hidden";
+    $("dupDel").disabled = false; $("dupDel").textContent = "Delete & pair again";
+    $("dupDlg").dataset.phone = phone; $("dupDlg").showModal();
+  }
+  $("dupCancel").onclick = () => $("dupDlg").close();
+  $("dupDel").onclick = async () => {
+    const phone = $("dupDlg").dataset.phone, mine = state?.sessions.find(s => s.phone === phone);
+    const h = headers(); if (mine) h["X-Delete-Token"] = mine.token;
+    $("dupDel").disabled = true; $("dupDel").textContent = "Deleting…";
+    const r = await fetch(`${API}/api/sessions/${phone}`, { method: "DELETE", headers: h }).catch(() => null);
+    if (r && r.ok) {
+      if (mine) setTokens(getTokens().filter(t => t !== mine.token));
+      $("dupDlg").close();
+      say("Old session deleted. Pairing again…"); await refresh(); pair(phone);
+    } else {
+      const m = $("dupMsg"); m.className = "msg err";
+      m.textContent = r && (r.status === 401 || r.status === 403) ? "Not allowed: this number was paired from another browser. Enter the pairing secret, or delete it from that browser." : "Could not delete that session. Try again.";
+      $("dupDel").disabled = false; $("dupDel").textContent = "Delete & pair again";
+    }
+  };
 
   refresh(); setInterval(refresh, 5000);
 </script>
