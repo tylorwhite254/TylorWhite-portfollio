@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>White MD – Pair your WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  /* Change this to your bot server address (no slash at the end) */
+  :root{
+    --bg:oklch(14% .03 290);--fg:oklch(96% .01 80);--primary:oklch(78% .16 60);
+    --muted:oklch(75% .03 290);--card:oklch(20% .04 290);--border:oklch(100% 0 0 / 12%);
+    --danger:oklch(65% .2 25);--radius:.75rem
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:Inter,sans-serif;color:var(--fg);
+    background:radial-gradient(circle at 20% 0%,oklch(30% .12 300 / .5),transparent 50%),
+               radial-gradient(circle at 90% 100%,oklch(45% .14 60 / .25),transparent 50%),
+               linear-gradient(oklch(12% .02 290 / .72),oklch(12% .02 290 / .85)),url(background.gif) center/cover fixed,var(--bg);
+    display:flex;justify-content:center;padding:48px 16px}
+  main{width:100%;max-width:560px}
+  h1{font-family:Orbitron,sans-serif;font-size:2.2rem;margin:0 0 6px;letter-spacing:.05em;color:var(--primary);text-shadow:0 0 24px oklch(78% .16 60 / .5)}
+.logo{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--primary);box-shadow:0 0 24px oklch(78% .16 60 / .5);display:block;margin:0 0 16px}
+  .sub{color:var(--muted);margin:0 0 28px}
+  .glass{background:color-mix(in oklab,var(--card) 70%,transparent);border:1px solid var(--border);
+    backdrop-filter:blur(14px);border-radius:1rem;padding:24px}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  h2{font-family:Orbitron,sans-serif;font-size:1.4rem;margin:0;letter-spacing:.04em}
+  .small{font-size:.8rem;color:var(--muted)}
+  form{margin-top:20px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) auto}
+  .field{grid-column:span 1;width:100%;border-radius:var(--radius);border:1px solid var(--border);
+    background:color-mix(in oklab,var(--bg) 75%,transparent);color:var(--fg);padding:.7rem .9rem;font:inherit}
+  .field:focus{outline:2px solid var(--primary);outline-offset:1px}
+  #secret{grid-column:1 / -1}
+  .btn{border:0;border-radius:var(--radius);background:var(--primary);color:oklch(18% .03 290);
+    box-shadow:0 0 24px -6px var(--primary);padding:.7rem 1.2rem;font:700 1rem Inter,sans-serif;cursor:pointer}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .code{margin-top:16px;border:1px dashed var(--primary);border-radius:.75rem;padding:16px;text-align:center}
+  .code b{display:block;margin-top:4px;font:700 2rem ui-monospace,monospace;letter-spacing:.3em;color:var(--primary)}
+  .msg{margin-top:12px;font-size:.9rem;color:var(--muted)} .msg.err{color:var(--danger)}
+  ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px}
+  li.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;
+    background:oklch(100% 0 0 / 6%);border-radius:.75rem;padding:12px 16px}
+  .phone{font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis}
+  .online{color:var(--primary)}
+  .del{background:none;border:1px solid color-mix(in oklab,var(--danger) 60%,transparent);color:var(--danger);
+    border-radius:.5rem;padding:6px 12px;cursor:pointer;font:inherit;font-size:.85rem}
+  .hidden{display:none}
+  @media (max-width:520px){form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <img src="blade_runner_2049.jpeg" alt="White MD" class="logo">
+  <h1>WHITE MD</h1>
+  <p class="sub">Link your WhatsApp number to the bot with a pairing code.</p>
+
+  <section class="glass">
+    <div class="head">
+      <h2>Bot sessions</h2>
+      <span id="count" class="small">Loading…</span>
+    </div>
+
+    <form id="form">
+      <input id="phone" class="field" aria-label="WhatsApp number" placeholder="WhatsApp number e.g. 254712345678" inputmode="tel" maxlength="20">
+      <button id="btn" class="btn" type="submit">Get pairing code</button>
+      <input id="secret" class="field hidden" type="password" aria-label="Pairing secret" placeholder="Pairing secret">
+    </form>
+
+    <div id="codeBox" class="code hidden">
+      <div class="small">Code for +<span id="codePhone"></span></div>
+      <b id="code"></b>
+    </div>
+    <p id="msg" class="msg hidden"></p>
+
+    <ul id="list"></ul>
+  </section>
+
+  <section class="glass" style="margin-top:20px">
+    <div class="head"><h2>Comments</h2><span id="cCount" class="small"></span></div>
+    <form id="cForm">
+      <input id="cName" class="field" aria-label="Your name" placeholder="Your name" maxlength="40" required style="grid-column:1/-1">
+      <textarea id="cText" class="field" aria-label="Comment" placeholder="Write a comment…" maxlength="500" rows="3" required></textarea>
+      <button id="cBtn" class="btn" type="submit">Post</button>
+    </form>
+    <p id="cMsg" class="msg hidden"></p>
+    <ul id="cList"></ul>
+  </section>
+</main>
+
+<script>
+  // ===== Change this to your bot server address =====
+  const API = "https://white-md-me00.onrender.com";
+  // ==================================================
+  const KEY = "tw_session_tokens";
+  const $ = (id) => document.getElementById(id);
+  let state = null;
+
+  const getTokens = () => { try { const t = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(t) ? t.filter(x => typeof x === "string") : []; } catch { return []; } };
+  const setTokens = (t) => localStorage.setItem(KEY, JSON.stringify([...new Set(t)].slice(-20)));
+  const headers = () => { const h = { "Content-Type": "application/json" }; const s = $("secret").value.trim(); if (s) h["X-Pair-Secret"] = s; return h; };
+  function say(text, err) { const m = $("msg"); m.textContent = text; m.className = "msg" + (err ? " err" : ""); }
+
+  async function refresh() {
+    try {
+      const pub = await (await fetch(API + "/api/sessions")).json();
+      const tokens = getTokens();
+      let mine = [];
+      if (tokens.length) {
+        const r = await fetch(API + "/api/sessions/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tokens }) });
+        mine = (await r.json()).sessions || [];
+      }
+      state = { ...pub, count: pub.count ?? 0, sessions: mine };
+      $("count").textContent = `${state.count} / ${state.max} in use`;
+      $("secret").classList.toggle("hidden", !pub.requiresSecret);
+      render();
+    } catch { $("count").textContent = "Server offline"; }
+  }
+
+  function render() {
+    const list = $("list"); list.innerHTML = "";
+    if (!state.sessions.length) {
+      const li = document.createElement("li"); li.className = "small";
+      li.textContent = "No numbers paired from this browser yet. Only you can see and delete numbers you pair here.";
+      list.appendChild(li); return;
+    }
+    for (const s of state.sessions) {
+      const li = document.createElement("li"); li.className = "row";
+      const info = document.createElement("div"); info.style.minWidth = "0";
+      const p = document.createElement("div"); p.className = "phone"; p.textContent = "+" + s.phone;
+      const st = document.createElement("div"); st.className = "small" + (s.connected ? " online" : "");
+      st.textContent = s.connected ? `Online • ${s.plugins} commands` : s.status;
+      info.append(p, st);
+      const b = document.createElement("button"); b.className = "del"; b.textContent = "Delete";
+      b.onclick = () => remove(s);
+      li.append(info, b); list.appendChild(li);
+    }
+  }
+
+  async function remove(s) {
+    if (!confirm(`Delete the session for +${s.phone}?`)) return;
+    const r = await fetch(`${API}/api/sessions/${s.phone}`, { method: "DELETE", headers: { ...headers(), "X-Delete-Token": s.token } }).catch(() => null);
+    if (r && r.ok) setTokens(getTokens().filter(t => t !== s.token)); else say("Could not delete that session.", true);
+    refresh();
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const phone = $("phone").value.replace(/\D/g, "");
+    if (phone.length < 7 || phone.length > 15) return say("Enter your full number with country code, digits only.", true);
+    if (state?.sessions.some(s => s.phone === phone)) return say("This number already has a session. Delete it first.", true);
+    $("btn").disabled = true; $("btn").textContent = "Pairing…"; $("codeBox").classList.add("hidden");
+    say("Starting a session and asking WhatsApp for a code… (can take ~30s)");
+    try {
+      const d = await (await fetch(API + "/api/sessions", { method: "POST", headers: headers(), body: JSON.stringify({ phone }) })).json();
+      if (d.ok && d.code) {
+        if (d.token) setTokens([...getTokens(), d.token]);
+        $("codePhone").textContent = phone; $("code").textContent = d.code; $("codeBox").classList.remove("hidden");
+        say("Open WhatsApp → Linked devices → Link with phone number and enter the code.");
+        $("phone").value = "";
+      } else say(d.error || "Pairing failed.", true);
+    } catch { say("Can't reach the bot server. It may be waking up — try again.", true); }
+    finally { $("btn").disabled = false; $("btn").textContent = "Get pairing code"; refresh(); }
+  });
+
+  refresh(); setInterval(refresh, 5000);
+</script>
+<script>
+  // ===== Comments (saved online in Lovable Cloud) =====
+  const CDB = "https://c--bd32bc6b-463c-4f91-b192-8252ebffe4de-prod.lovable.cloud/rest/v1/comments";
+  const CKEY = "sb_publishable_OR219AwRnUKCBNXOcoLjYQ_3cu1hg-0";
+  const CH = { apikey: CKEY, "Content-Type": "application/json" };
+  const cEsc = t => t.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function loadComments(){
+    try{
+      const r = await fetch(CDB + "?select=name,message,created_at&order=created_at.desc&limit=50", { headers: CH });
+      const rows = await r.json();
+      document.getElementById("cCount").textContent = rows.length + " comment" + (rows.length===1?"":"s");
+      document.getElementById("cList").innerHTML = rows.map(c =>
+        `<li class="row" style="grid-template-columns:1fr"><div><b>${cEsc(c.name)}</b> <span class="small">${new Date(c.created_at).toLocaleString()}</span><div style="margin-top:4px;white-space:pre-wrap">${cEsc(c.message)}</div></div></li>`).join("");
+    }catch(e){ document.getElementById("cCount").textContent = "Couldn't load comments"; }
+  }
+  document.getElementById("cForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = cName.value.trim(), message = cText.value.trim(), m = document.getElementById("cMsg");
+    if(!name || !message) return;
+    cBtn.disabled = true;
+    try{
+      const r = await fetch(CDB, { method:"POST", headers:{...CH, Prefer:"return=minimal"}, body: JSON.stringify({ name, message }) });
+      if(!r.ok) throw 0;
+      cText.value = ""; m.className = "msg"; m.textContent = "Comment posted!"; loadComments();
+    }catch{ m.className = "msg err"; m.textContent = "Couldn't post your comment. Try again."; }
+    cBtn.disabled = false;
+  });
+  loadComments();
+</script>
+</body>
+</html>
