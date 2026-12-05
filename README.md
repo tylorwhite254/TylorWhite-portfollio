@@ -1,1 +1,1 @@
-# TylorWhite-portfollio
+# CyberDog Game Bot – pairing site (designed by CyberDog with TylorWhite)
